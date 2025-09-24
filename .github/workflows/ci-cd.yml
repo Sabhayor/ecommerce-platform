@@ -1,0 +1,90 @@
+name: CI/CD - API + Webapp
+API_IMAGE: ${{ secrets.ECR_REPO_API }}
+WEB_IMAGE: ${{ secrets.ECR_REPO_WEBAPP }}
+
+
+jobs:
+api-ci:
+name: API CI
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+
+
+- name: Use Node.js
+uses: actions/setup-node@v4
+with:
+node-version: '20'
+
+
+- name: Cache API node modules
+uses: actions/cache@v4
+with:
+path: api/node_modules
+key: ${{ runner.os }}-api-${{ hashFiles('api/package-lock.json','api/package.json') }}
+restore-keys: |
+${{ runner.os }}-api-
+
+
+- name: Install API deps
+run: cd api && npm ci
+
+
+- name: Run API tests
+run: cd api && npm test
+
+
+web-ci:
+name: Webapp CI
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+
+
+- name: Use Node.js
+uses: actions/setup-node@v4
+with:
+node-version: '20'
+
+
+- name: Cache Web node modules
+uses: actions/cache@v4
+with:
+path: webapp/node_modules
+key: ${{ runner.os }}-web-${{ hashFiles('webapp/package-lock.json','webapp/package.json') }}
+restore-keys: |
+${{ runner.os }}-web-
+
+
+- name: Install Web deps
+run: cd webapp && npm ci
+
+
+- name: Run Web tests
+run: cd webapp && npm test
+
+
+build-and-deploy:
+name: Build & Deploy to ECR/ECS
+needs: [api-ci, web-ci]
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+
+
+- name: Configure AWS credentials
+uses: aws-actions/configure-aws-credentials@v2
+with:
+aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+aws-region: ${{ secrets.AWS_REGION }}
+
+
+- name: Login to ECR
+id: login-ecr
+uses: aws-actions/amazon-ecr-login@v1
+
+
+- name: Build, tag, and push API image
+run: |
+IMAGE_AP

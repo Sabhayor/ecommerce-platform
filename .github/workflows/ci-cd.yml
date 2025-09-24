@@ -1,90 +1,54 @@
-name: CI/CD - API + Webapp
-API_IMAGE: ${{ secrets.ECR_REPO_API }}
-WEB_IMAGE: ${{ secrets.ECR_REPO_WEBAPP }}
+name: CI/CD
 
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
 
 jobs:
-api-ci:
-name: API CI
-runs-on: ubuntu-latest
-steps:
-- uses: actions/checkout@v4
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [api, webapp]
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      - name: Install dependencies
+        run: cd ${{ matrix.dir }} && npm install
+      - name: Run tests
+        run: cd ${{ matrix.dir }} && npm test
+      - name: Build app
+        run: cd ${{ matrix.dir }} && npm run build --if-present
 
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - uses: actions/checkout@v3
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+      - name: Build, tag, and push API image
+        run: |
+          cd api
+          docker build -t ${{ secrets.ECR_REGISTRY }}/ecommerce-api:latest .
+          docker push ${{ secrets.ECR_REGISTRY }}/ecommerce-api:latest
+      - name: Build, tag, and push Webapp image
+        run: |
+          cd webapp
+          docker build -t ${{ secrets.ECR_REGISTRY }}/ecommerce-webapp:latest .
+          docker push ${{ secrets.ECR_REGISTRY }}/ecommerce-webapp:latest
 
-- name: Use Node.js
-uses: actions/setup-node@v4
-with:
-node-version: '20'
-
-
-- name: Cache API node modules
-uses: actions/cache@v4
-with:
-path: api/node_modules
-key: ${{ runner.os }}-api-${{ hashFiles('api/package-lock.json','api/package.json') }}
-restore-keys: |
-${{ runner.os }}-api-
-
-
-- name: Install API deps
-run: cd api && npm ci
-
-
-- name: Run API tests
-run: cd api && npm test
-
-
-web-ci:
-name: Webapp CI
-runs-on: ubuntu-latest
-steps:
-- uses: actions/checkout@v4
-
-
-- name: Use Node.js
-uses: actions/setup-node@v4
-with:
-node-version: '20'
-
-
-- name: Cache Web node modules
-uses: actions/cache@v4
-with:
-path: webapp/node_modules
-key: ${{ runner.os }}-web-${{ hashFiles('webapp/package-lock.json','webapp/package.json') }}
-restore-keys: |
-${{ runner.os }}-web-
-
-
-- name: Install Web deps
-run: cd webapp && npm ci
-
-
-- name: Run Web tests
-run: cd webapp && npm test
-
-
-build-and-deploy:
-name: Build & Deploy to ECR/ECS
-needs: [api-ci, web-ci]
-runs-on: ubuntu-latest
-steps:
-- uses: actions/checkout@v4
-
-
-- name: Configure AWS credentials
-uses: aws-actions/configure-aws-credentials@v2
-with:
-aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-aws-region: ${{ secrets.AWS_REGION }}
-
-
-- name: Login to ECR
-id: login-ecr
-uses: aws-actions/amazon-ecr-login@v1
-
-
-- name: Build, tag, and push API image
-run: |
-IMAGE_AP
+  deploy:
+    runs-on: ubuntu-latest
+    needs: docker
+    steps:
+      - name: Deploy to ECS
+        run: |
+          aws ecs update-service --cluster ${{ secrets.ECS_CLUSTER }} --service ${{ secrets.ECS_SERVICE_API }} --force-new-deployment
+          aws ecs update-service --cluster ${{ secrets.ECS_CLUSTER }} --service ${{ secrets.ECS_SERVICE_WEBAPP }} --force-new-deployment

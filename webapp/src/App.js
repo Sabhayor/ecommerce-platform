@@ -1,15 +1,22 @@
-import React from 'react';
-import ProductList from './components/ProductList';
-import Login from './components/Login';
+import React, { useEffect, useState } from 'react';
 
+function App() {
+  const [products, setProducts] = useState([]);
 
-export default function App() {
-return (
-<div style={{padding:20}}>
-<h1>ecommerce - demo</h1>
-<Login />
-<hr />
-<ProductList />
-</div>
-);
+  useEffect(() => {
+    fetch('/products')
+      .then(res => res.json())
+      .then(data => setProducts(data));
+  }, []);
+
+  return (
+    <div>
+      <h1>E-commerce Webapp</h1>
+      <ul>
+        {products.map(p => <li key={p.id}>{p.name} - ${p.price}</li>)}
+      </ul>
+    </div>
+  );
 }
+
+export default App;

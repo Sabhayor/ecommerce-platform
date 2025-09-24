@@ -1,4 +1,5 @@
-# ecommerce-platform
+# Ecommerce Platform
+
 
 This document contains a complete starter project for an **e-commerce platform** with two components: `api` (Node/Express backend) and `webapp` (React frontend), plus CI/CD via GitHub Actions, Docker integration, and deployment to AWS ECR + ECS (Fargate).
 
@@ -46,11 +47,12 @@ This document contains a complete starter project for an **e-commerce platform**
 2. A minimal **React** frontend that lists products, supports a simple login form (mocked), and places an order by posting to the backend.
 3. `Dockerfile` for both services and `docker-compose.yml` for local integration.
 4. A **single GitHub Actions workflow** (`.github/workflows/ci-cd.yml`) that:
-   - Runs CI for backend and frontend (install, test, build).
-   - Caches `node_modules` for faster runs.
-   - Builds Docker images for both services.
-   - Logs into AWS ECR and pushes images.
-   - Updates ECS services (Fargate) to deploy new images when pushing to `main`.
+
+   * Runs CI for backend and frontend (install, test, build).
+   * Caches `node_modules` for faster runs.
+   * Builds Docker images for both services.
+   * Logs into AWS ECR and pushes images.
+   * Updates ECS services (Fargate) to deploy new images when pushing to `main`.
 5. Guidance on required GitHub Secrets and local development instructions.
 
 ---
@@ -59,17 +61,17 @@ This document contains a complete starter project for an **e-commerce platform**
 
 The workflow uses these secrets (names are examples; you can pick your own names but update the workflow accordingly):
 
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `AWS_REGION` (e.g. `us-east-1`)
-- `ECR_REGISTRY` (typically `${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com`)
-- `ECR_REPO_API` (e.g. `ecommerce-api`)
-- `ECR_REPO_WEBAPP` (e.g. `ecommerce-webapp`)
-- `ECS_CLUSTER` (ECS cluster name)
-- `ECS_SERVICE_API` (ECS service name for API)
-- `ECS_SERVICE_WEBAPP` (ECS service name for Webapp)
-- `TASK_FAMILY_API` (task definition family for API)
-- `TASK_FAMILY_WEBAPP` (task definition family for Webapp)
+* `AWS_ACCESS_KEY_ID`
+* `AWS_SECRET_ACCESS_KEY`
+* `AWS_REGION` (e.g. `us-east-1`)
+* `ECR_REGISTRY` (typically `${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com`)
+* `ECR_REPO_API` (e.g. `ecommerce-api`)
+* `ECR_REPO_WEBAPP` (e.g. `ecommerce-webapp`)
+* `ECS_CLUSTER` (ECS cluster name)
+* `ECS_SERVICE_API` (ECS service name for API)
+* `ECS_SERVICE_WEBAPP` (ECS service name for Webapp)
+* `TASK_FAMILY_API` (task definition family for API)
+* `TASK_FAMILY_WEBAPP` (task definition family for Webapp)
 
 ---
 
@@ -78,6 +80,7 @@ The workflow uses these secrets (names are examples; you can pick your own names
 > Note: the full source files are provided below as code blocks. Copy them directly into the corresponding paths.
 
 ### `api/package.json`
+
 ```json
 {
   "name": "ecommerce-api",
@@ -103,6 +106,7 @@ The workflow uses these secrets (names are examples; you can pick your own names
 ---
 
 ### `api/server.js`
+
 ```js
 const express = require('express');
 const bodyParser = require('body-parser');
@@ -126,6 +130,7 @@ module.exports = app;
 ---
 
 ### `api/src/routes/products.js`
+
 ```js
 const express = require('express');
 const router = express.Router();
@@ -140,6 +145,7 @@ module.exports = router;
 ---
 
 ### `api/src/controllers/productsController.js`
+
 ```js
 const sampleProducts = [
   { id: 1, name: 'T-shirt', price: 1999 },
@@ -162,6 +168,7 @@ exports.placeOrder = (req, res) => {
 ---
 
 ### `api/tests/products.test.js`
+
 ```js
 const request = require('supertest');
 const app = require('../server');
@@ -184,6 +191,7 @@ describe('Products API', () => {
 ---
 
 ### `api/Dockerfile`
+
 ```dockerfile
 FROM node:20-alpine
 WORKDIR /app
@@ -197,6 +205,7 @@ CMD ["node","server.js"]
 ---
 
 ### `webapp/package.json`
+
 ```json
 {
   "name": "ecommerce-webapp",
@@ -218,6 +227,7 @@ CMD ["node","server.js"]
 ---
 
 ### `webapp/src/index.js`
+
 ```js
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -229,6 +239,7 @@ createRoot(document.getElementById('root')).render(<App />);
 ---
 
 ### `webapp/src/App.js`
+
 ```js
 import React from 'react';
 import ProductList from './components/ProductList';
@@ -249,6 +260,7 @@ export default function App() {
 ---
 
 ### `webapp/src/api.js`
+
 ```js
 const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:4000/api';
 
@@ -270,6 +282,7 @@ export async function placeOrder(order){
 ---
 
 ### `webapp/src/components/ProductList.js`
+
 ```js
 import React, {useEffect, useState} from 'react';
 import { fetchProducts, placeOrder } from '../api';
@@ -299,6 +312,7 @@ export default function ProductList(){
 ---
 
 ### `webapp/src/components/Login.js`
+
 ```js
 import React, {useState} from 'react';
 
@@ -320,6 +334,7 @@ export default function Login(){
 ---
 
 ### `webapp/Dockerfile`
+
 ```dockerfile
 FROM node:20-alpine as build
 WORKDIR /app
@@ -337,6 +352,7 @@ CMD ["nginx", "-g", "daemon off;"]
 ---
 
 ### `docker-compose.yml` (local integration)
+
 ```yaml
 version: '3.8'
 services:
@@ -355,6 +371,7 @@ services:
 ---
 
 ### `.github/workflows/ci-cd.yml`
+
 ```yaml
 name: CI/CD - API + Webapp
 
@@ -501,31 +518,23 @@ cd webapp && npm ci && npm test
 
 ## Performance & Security recommendations
 
-- **Caching**: The workflow above caches `node_modules` per service to reduce install time. For Docker image builds, consider using a build cache registry or GitHub's `actions/cache` on intermediate layers where possible.
-- **Secrets**: Never commit credentials. Keep them in GitHub Secrets. Rotate AWS keys regularly and prefer an IAM user scoped only to ECR/ECS operations.
-- **Scan images**: Add a container scanning step (e.g., `trivy`) to catch vulnerabilities before push.
-- **Rate limiting & CORS**: When integrating the webapp with a remote API, ensure CORS policy and rate limit protections are in place.
-- **HTTPS**: Serve the webapp via HTTPS in production. If using CloudFront + S3 for static site (instead of ECS), use ACM for TLS.
+* **Caching**: The workflow above caches `node_modules` per service to reduce install time. For Docker image builds, consider using a build cache registry or GitHub's `actions/cache` on intermediate layers where possible.
+* **Secrets**: Never commit credentials. Keep them in GitHub Secrets. Rotate AWS keys regularly and prefer an IAM user scoped only to ECR/ECS operations.
+* **Scan images**: Add a container scanning step (e.g., `trivy`) to catch vulnerabilities before push.
+* **Rate limiting & CORS**: When integrating the webapp with a remote API, ensure CORS policy and rate limit protections are in place.
+* **HTTPS**: Serve the webapp via HTTPS in production. If using CloudFront + S3 for static site (instead of ECS), use ACM for TLS.
 
 ---
 
 ## Next steps / optional improvements
 
-- Replace `alert()` and mocks in the frontend with a real authentication flow (JWT + refresh tokens).
-- Implement a database (RDS, DynamoDB) for persistence and update the API accordingly.
-- Use GitHub Environments and protection rules to gate production deploys.
-- Add an automated smoke-test step after deployment to hit `/health` endpoints.
-- Add integration tests that run against a test/staging environment.
+* Replace `alert()` and mocks in the frontend with a real authentication flow (JWT + refresh tokens).
+* Implement a database (RDS, DynamoDB) for persistence and update the API accordingly.
+* Use GitHub Environments and protection rules to gate production deploys.
+* Add an automated smoke-test step after deployment to hit `/health` endpoints.
+* Add integration tests that run against a test/staging environment.
 
 ---
 
-If you'd like, I can:
-- Generate a ZIP file of the project files for you to download.
-- Produce separate focused GitHub Actions per service instead of a single workflow.
-- Convert the ECS deploy step to a full register-task-definition flow (I can output a parameterized task definition JSON and a workflow that registers it).
 
-
----
-
-*End of scaffold README.*
 
